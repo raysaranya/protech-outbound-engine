@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro-Tech — Intent-Driven Outbound Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A1622;
+  --bg2:#0B1F30;
+  --ink:#EAF2F8;
+  --muted:#8DA4B8;
+  --faint:#5E7588;
+  --amber:#F6A21E;
+  --amber-2:#FF7A18;
+  --frost:#46C7EC;
+  --frost-2:#7FE0FF;
+  --green:#3FD8A0;
+  --red:#FB6F84;
+  --panel:rgba(255,255,255,.035);
+  --panel-2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.09);
+  --line-2:rgba(255,255,255,.16);
+  --glow-amber:rgba(246,162,30,.16);
+  --glow-frost:rgba(70,199,236,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Archivo",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  position:relative;
+}
+/* ---------- atmosphere ---------- */
+.bg-grid{position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:64px 64px;opacity:.35;mask-image:radial-gradient(ellipse 90% 80% at 50% 40%,#000 30%,transparent 90%)}
+.bg-glow{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(60% 50% at 82% 12%,var(--glow-amber),transparent 70%),
+    radial-gradient(55% 55% at 12% 88%,var(--glow-frost),transparent 70%),
+    linear-gradient(160deg,#0A1622 0%,#0A1826 55%,#08111c 100%)}
+.bg-noise{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- deck / slides ---------- */
+.deck{position:relative;z-index:2;height:100vh;width:100vw;outline:none}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:clamp(24px,4vw,64px);opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1);transform:scale(.985)}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+.inner{width:min(1200px,94vw);max-height:90vh;overflow:auto;padding-right:4px}
+.inner::-webkit-scrollbar{width:6px}
+.inner::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:8px}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(20px);
+  transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.slide.active .reveal{opacity:1;transform:none}
+
+/* ---------- type ---------- */
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:clamp(11px,1vw,13px);letter-spacing:.22em;
+  text-transform:uppercase;color:var(--amber);display:inline-flex;align-items:center;gap:10px;margin-bottom:18px}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--amber);display:inline-block}
+h1{font-family:"Saira Condensed",sans-serif;font-weight:800;line-height:.95;letter-spacing:-.01em;
+  font-size:clamp(38px,6.6vw,90px);text-transform:uppercase}
+h2{font-family:"Saira Condensed",sans-serif;font-weight:700;line-height:1.0;letter-spacing:-.005em;
+  font-size:clamp(28px,3.9vw,54px);text-transform:uppercase}
+h3{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:clamp(17px,1.6vw,22px);text-transform:uppercase;letter-spacing:.01em}
+p,li{color:var(--muted);font-size:clamp(13.5px,1.12vw,16px);line-height:1.55}
+strong{color:var(--ink);font-weight:600}
+.lead{font-size:clamp(15px,1.45vw,20px);color:#C4D4E1;line-height:1.5}
+.mono{font-family:"IBM Plex Mono",monospace}
+.amber{color:var(--amber)}.frost{color:var(--frost)}.green{color:var(--green)}.red{color:var(--red)}
+
+/* tags / chips */
+.tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 11px;border:1px solid var(--line-2);border-radius:999px;color:var(--muted);background:var(--panel);white-space:nowrap}
+.tag.amber{color:var(--amber);border-color:rgba(246,162,30,.4);background:rgba(246,162,30,.08)}
+.tag.frost{color:var(--frost-2);border-color:rgba(70,199,236,.4);background:rgba(70,199,236,.08)}
+
+/* generic panel */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,1.5vw,22px);position:relative;overflow:hidden}
+.card.hl{border-color:rgba(246,162,30,.32);background:linear-gradient(180deg,rgba(246,162,30,.07),rgba(246,162,30,.01))}
+.card .num{font-family:"IBM Plex Mono",monospace;color:var(--faint);font-size:12px}
+
+/* layouts */
+.grid{display:grid;gap:14px}
+.two{grid-template-columns:1fr 1fr}
+.three{grid-template-columns:repeat(3,1fr)}
+.list{list-style:none;display:flex;flex-direction:column;gap:11px}
+.list li{position:relative;padding-left:24px;color:var(--muted)}
+.list li::before{content:"";position:absolute;left:2px;top:8px;width:8px;height:8px;border-radius:2px;
+  background:var(--amber);transform:rotate(45deg)}
+.list.frostmark li::before{background:var(--frost)}
+
+@media(max-width:780px){.two,.three{grid-template-columns:1fr}}
+
+/* ---------- nav UI ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--amber),var(--amber-2));z-index:30;
+  width:0;transition:width .45s cubic-bezier(.4,0,.2,1);box-shadow:0 0 14px var(--amber)}
+.hud{position:fixed;z-index:30;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--faint)}
+.hud.count{left:clamp(18px,3vw,40px);bottom:clamp(16px,2.5vh,26px);letter-spacing:.08em}
+.hud.count b{color:var(--amber);font-weight:600}
+.nav{position:fixed;right:clamp(18px,3vw,40px);bottom:clamp(14px,2.5vh,24px);z-index:30;display:flex;gap:8px}
+.nav button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);
+  color:var(--ink);cursor:pointer;font-size:17px;display:grid;place-items:center;transition:.2s;backdrop-filter:blur(6px)}
+.nav button:hover{background:var(--amber);color:#0A1622;border-color:var(--amber);transform:translateY(-2px)}
+.topright{position:fixed;top:clamp(14px,2.4vh,22px);right:clamp(18px,3vw,40px);z-index:30;display:flex;gap:8px;align-items:center}
+.brandmark{display:flex;align-items:center;gap:9px;font-family:"Saira Condensed",sans-serif;font-weight:700;
+  text-transform:uppercase;letter-spacing:.04em;font-size:14px;color:var(--ink)}
+.brandmark svg{width:26px;height:26px}
+.fsbtn{width:38px;height:38px;border-radius:9px;border:1px solid var(--line-2);background:var(--panel);color:var(--muted);
+  cursor:pointer;display:grid;place-items:center;transition:.2s}
+.fsbtn:hover{color:var(--amber);border-color:var(--amber)}
+.dots{position:fixed;left:50%;transform:translateX(-50%);bottom:clamp(16px,2.5vh,26px);z-index:30;display:flex;gap:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line-2);cursor:pointer;transition:.25s}
+.dots i.on{background:var(--amber);width:22px;border-radius:4px}
+@media(max-width:600px){.dots{display:none}}
+
+/* ---------- cover ---------- */
+.cover-foot{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;margin-top:30px;
+  font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--faint);letter-spacing:.05em}
+.cover-foot .who{color:var(--ink);font-weight:600;font-size:13px}
+.hint{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint);margin-top:22px;letter-spacing:.08em}
+.hint kbd{border:1px solid var(--line-2);border-radius:5px;padding:1px 7px;color:var(--muted);background:var(--panel)}
+.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-10px;background:#cfe6f5;border-radius:50%;opacity:.5;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(108vh)}}
+
+/* pipeline */
+.pipe{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:10px}
+.stage{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 14px;
+  position:relative;margin:6px}
+.stage .s-no{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint)}
+.stage h3{margin:6px 0 6px;font-size:18px}
+.stage p{font-size:12.5px;line-height:1.45}
+.stage .tool{margin-top:11px;display:inline-flex;font-family:"IBM Plex Mono",monospace;font-size:10.5px;
+  letter-spacing:.08em;padding:4px 8px;border-radius:6px}
+.tool.cl{color:var(--frost-2);background:rgba(70,199,236,.1);border:1px solid rgba(70,199,236,.3)}
+.tool.sbl{color:var(--amber);background:rgba(246,162,30,.1);border:1px solid rgba(246,162,30,.3)}
+.stage.acc-amber{border-color:rgba(246,162,30,.3)}
+.stage.acc-frost{border-color:rgba(70,199,236,.3)}
+.stage .arrow{position:absolute;right:-16px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:18px;z-index:3}
+@media(max-width:900px){.stage .arrow{display:none}}
+
+/* waterfall */
+.wf-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:center}
+@media(max-width:820px){.wf-wrap{grid-template-columns:1fr}}
+.providers{display:flex;flex-direction:column;gap:6px;position:relative;border-left:2px solid rgba(70,199,236,.25);padding-left:0}
+.prov{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);opacity:.45}
+.prov .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.prov .ck{margin-left:auto;color:var(--frost);opacity:0;font-weight:600}
+/* per-row staged glow */
+.prov.lit{animation:litrow 7.5s linear infinite}
+@keyframes litrow{
+  0%{opacity:.4;border-color:var(--line);background:var(--panel)}
+  8%{opacity:1;border-color:rgba(70,199,236,.55);background:rgba(70,199,236,.08)}
+  20%{opacity:.55;border-color:var(--line);background:var(--panel)}
+  100%{opacity:.4}
+}
+.wf-ring{display:flex;flex-direction:column;align-items:center;gap:14px}
+.ring{width:min(240px,60vw);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:
+    radial-gradient(closest-side,var(--bg2) 79%,transparent 80% 100%),
+    conic-gradient(var(--frost) 0%, var(--amber) 100%);
+  box-shadow:0 0 40px rgba(70,199,236,.15)}
+.ring::after{content:"";position:absolute;inset:8px;border-radius:50%;border:1px dashed var(--line-2)}
+.ring .rv{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:clamp(40px,7vw,64px);line-height:1;color:#fff}
+.ring .rl{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;color:var(--frost-2);text-transform:uppercase;margin-top:4px}
+.outputs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.out{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:9px;background:rgba(63,216,160,.08);
+  border:1px solid rgba(63,216,160,.3);font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--green)}
+
+/* cadence timeline */
+.cad{position:relative;margin-top:6px;padding-left:30px}
+.cad::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;
+  background:linear-gradient(var(--amber),var(--frost))}
+.step{position:relative;padding:9px 0 9px 6px}
+.step .pin{position:absolute;left:-26px;top:11px;width:14px;height:14px;border-radius:50%;background:var(--bg);
+  border:2px solid var(--amber);box-shadow:0 0 0 4px rgba(246,162,30,.12)}
+.step.f .pin{border-color:var(--frost);box-shadow:0 0 0 4px rgba(70,199,236,.12)}
+.step .day{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint);letter-spacing:.1em}
+.step .act{color:var(--ink);font-weight:600;font-size:14.5px;margin-top:1px}
+.step .det{font-size:12.5px;color:var(--muted);margin-top:2px}
+.chmark{font-family:"IBM Plex Mono",monospace;font-size:10px;padding:2px 7px;border-radius:5px;margin-left:8px;vertical-align:middle}
+.chmark.li{color:var(--amber);background:rgba(246,162,30,.12)}
+.chmark.em{color:var(--frost-2);background:rgba(70,199,236,.12)}
+.chmark.ph{color:var(--green);background:rgba(63,216,160,.12)}
+
+/* funnel */
+.funnel{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.fbar{position:relative;height:38px;border-radius:8px;display:flex;align-items:center;padding:0 14px;
+  background:linear-gradient(90deg,rgba(246,162,30,.22),rgba(70,199,236,.16));border:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink);margin:0 auto;
+  transition:width .9s cubic-bezier(.3,.7,.2,1);overflow:hidden;white-space:nowrap}
+.fbar .pct{margin-left:auto;color:var(--amber);font-weight:600}
+
+/* compare table */
+.cmp{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cmp>div{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.cmp .hd{font-family:"Saira Condensed",sans-serif;text-transform:uppercase;font-weight:700;font-size:14px;background:var(--panel-2);color:var(--ink)}
+.cmp .lbl{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+.cmp .bad{color:var(--red)}.cmp .good{color:var(--green)}
+.cmp>div:nth-last-child(-n+3){border-bottom:none}
+@media(max-width:780px){.cmp{grid-template-columns:1fr}.cmp .lbl{background:var(--panel)}}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+@media(max-width:780px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px 16px;text-align:left;position:relative;overflow:hidden}
+.kpi .v{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1;color:#fff}
+.kpi .v .u{color:var(--amber);font-size:.55em;margin-left:2px}
+.kpi .k{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.35}
+.kpi.frost .v .u{color:var(--frost)}
+.proof{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:14px}
+@media(max-width:780px){.proof{grid-template-columns:1fr 1fr}}
+.pf{border:1px solid var(--line);border-radius:11px;padding:13px;background:linear-gradient(180deg,rgba(70,199,236,.05),transparent)}
+.pf .pv{font-family:"Saira Condensed",sans-serif;font-weight:700;font-size:18px;color:var(--frost-2)}
+.pf .pk{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.35}
+
+/* segments */
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:11px}
+@media(max-width:900px){.seg{grid-template-columns:1fr 1fr}}
+.segc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 13px;display:flex;flex-direction:column;gap:9px}
+.segc .si{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(246,162,30,.1);
+  border:1px solid rgba(246,162,30,.28);color:var(--amber)}
+.segc h3{font-size:15px;line-height:1.05}
+.segc .sd{font-size:11.5px;color:var(--muted);line-height:1.4}
+.segc .sg{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--frost-2);letter-spacing:.04em;margin-top:auto}
+
+.note{margin-top:14px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--faint);
+  border-left:2px solid var(--amber);padding-left:12px;letter-spacing:.02em}
+.thesis{margin-top:18px;background:linear-gradient(120deg,rgba(246,162,30,.1),rgba(70,199,236,.06));
+  border:1px solid rgba(246,162,30,.28);border-radius:12px;padding:16px 20px}
+.thesis .lead{color:#fff}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="bg-grid"></div>
+<div class="bg-noise"></div>
+
+<div class="progress" id="prog"></div>
+<div class="topright">
+  <span class="brandmark">
+    <svg viewBox="0 0 48 48" fill="none"><path d="M4 34 L10 18 L38 18 L44 34 Z" fill="rgba(246,162,30,.18)" stroke="#F6A21E" stroke-width="2.4" stroke-linejoin="round"/><rect x="10" y="32" width="28" height="5" rx="1" fill="#46C7EC"/><path d="M14 18 L14 32 M34 18 L34 32" stroke="#F6A21E" stroke-width="1.6" opacity=".6"/></svg>
+    PRO-TECH</span>
+  <button class="fsbtn" id="fs" title="Fullscreen">⛶</button>
+</div>
+
+<div class="deck" id="deck" tabindex="0">
+
+  <!-- 1 COVER -->
+  <section class="slide" data-slide="0">
+    <div class="snow" id="snow"></div>
+    <div class="inner">
+      <div class="eyebrow reveal" style="--d:.05s">Pro-Tech Mfg. &amp; Distribution · Sales Operations · Final-Round Proposal</div>
+      <h1 class="reveal" style="--d:.15s">From Spray &amp; Pray<br><span class="amber">to Precision Hunting</span></h1>
+      <p class="lead reveal" style="--d:.32s" style="max-width:720px;margin-top:22px">Building an intent-driven outbound prospecting engine for North America's leader in containment plows — powered by the <strong class="frost">waterfall method</strong>.</p>
+      <div class="cover-foot reveal" style="--d:.46s">
+        <span class="who">Saranya Roy</span>
+        <span>15 yrs RevOps · Amazon SPS · DTC Founder</span>
+        <span>65+ models · Dealer + Direct · Rochester, NY</span>
+      </div>
+      <div class="hint reveal" style="--d:.6s">Navigate with <kbd>←</kbd> <kbd>→</kbd> &nbsp;·&nbsp; <kbd>F</kbd> for fullscreen &nbsp;·&nbsp; click the deck first if keys don't respond</div>
+    </div>
+  </section>
+
+  <!-- 2 PROBLEM -->
+  <section class="slide" data-slide="1">
+    <div class="inner">
+      <div class="eyebrow reveal">The Problem</div>
+      <h2 class="reveal" style="--d:.1s">"Spray &amp; Pray" is expensive for a<br>considered, seasonal, capital purchase.</h2>
+      <div class="grid two reveal" style="--d:.25s;margin-top:26px">
+        <ul class="list">
+          <li>A <strong>$2K–$16.5K</strong> machine is a planned capital buy, not an impulse — random dials reach the wrong person at the wrong time in the buying cycle.</li>
+          <li>Demand is <strong>seasonal &amp; weather-driven</strong>. Timing isn't a nice-to-have; it's the entire game.</li>
+        </ul>
+        <ul class="list">
+          <li>A <strong>dual motion</strong> (dealer channel + direct/large accounts) means one generic list and one generic pitch can't fit all.</li>
+          <li>Reps burn out grinding cold lists — <strong>no signal, no verified data, no scoring, no learning loop.</strong> Effort doesn't compound.</li>
+        </ul>
+      </div>
+      <div class="thesis reveal" style="--d:.42s">
+        <div class="eyebrow" style="margin-bottom:8px">The Thesis</div>
+        <p class="lead">Replace <span class="red">volume</span> with a <span class="amber">system</span>: right account → right signal → verified contact → right channel → measured, and compounding with every cycle.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 GTM REALITY -->
+  <section class="slide" data-slide="2">
+    <div class="inner">
+      <div class="eyebrow reveal">What I Learned About Pro-Tech</div>
+      <h2 class="reveal" style="--d:.1s">Two engines to feed — not one.</h2>
+      <div class="grid two reveal" style="--d:.24s;margin-top:24px">
+        <div class="card">
+          <div class="num">// THE PRODUCT</div>
+          <ul class="list" style="margin-top:12px">
+            <li>NA leader in <strong>containment &amp; multi-use plows</strong> — <strong>65+ models</strong>, deep custom options, mostly 10-yr warranties.</li>
+            <li>Flagship <strong>Rubber Edge</strong>; premium <strong>Live Edge</strong> (Metal Pless tech, <strong>30–50% salt reduction</strong>) and <strong>Fusion Edge</strong> (steel-infused rubber).</li>
+            <li>Price band <strong>$1,999 → $16,499</strong> — a high-consideration, ROI-justified purchase.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="num">// THE MOTION</div>
+          <ul class="list frostmark" style="margin-top:12px">
+            <li>Sells through a national <strong>dealer network</strong> <em>and</em> <strong>Buy Direct</strong> e-commerce — plus an online product-builder for quotes.</li>
+            <li>Fits <strong>skid steers, wheel loaders (150hp+), backhoes, compact tractors, forklifts</strong>. Partners: Western, Metal Pless.</li>
+            <li>Ecosystem lives in <strong>SIMA &amp; ASCA</strong> — the Snow &amp; Ice Symposium, directories, certifications.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note reveal" style="--d:.4s">Implication → the engine must serve <span class="amber">Dealer recruitment</span> + <span class="amber">Direct / large-account hunting</span>, plus fleet expansion and competitive trade-ups.</div>
+    </div>
+  </section>
+
+  <!-- 4 ICP -->
+  <section class="slide" data-slide="3">
+    <div class="inner">
+      <div class="eyebrow reveal">Step 1 — Define the Hunt (ICP)</div>
+      <h2 class="reveal" style="--d:.1s">Five buying segments, five scorecards.</h2>
+      <div class="seg reveal" style="--d:.24s;margin-top:22px">
+        <div class="segc"><div class="si">◧</div><h3>Snow &amp; Ice Contractors</h3><div class="sd">The core. Multi-site commercial portfolios with growing fleets.</div><div class="sg">SIGNAL: new contracts, hiring, host-machine buys</div></div>
+        <div class="segc"><div class="si">⛓</div><h3>Equipment Dealers</h3><div class="sd">Compact-equipment &amp; construction dealers in white-space territory.</div><div class="sg">GOAL: recruit + activate channel</div></div>
+        <div class="segc"><div class="si">▦</div><h3>Facility Portfolios</h3><div class="sd">REITs, healthcare, 3PL/logistics, big-box retail, campuses.</div><div class="sg">DRIVER: liability + uptime</div></div>
+        <div class="segc"><div class="si">⬡</div><h3>Public &amp; Institutional</h3><div class="sd">Municipalities, DOTs, school districts, airports, universities.</div><div class="sg">DRIVER: budgets + tenders</div></div>
+        <div class="segc"><div class="si">◆</div><h3>Specialized</h3><div class="sd">Sports turf (Turf Pusher), construction &amp; ag (Super Duty).</div><div class="sg">DRIVER: purpose-built fit</div></div>
+      </div>
+      <div class="note reveal" style="--d:.44s">Each segment scored on firmographics <em>and</em> "snowgraphics" — snow zone, fleet size, host machines, surface types, SIMA/ASCA certs. <span class="frost">Liability is real: ~30,000 slip-and-fall claims a year</span> drive facility buyers.</div>
+    </div>
+  </section>
+
+  <!-- 5 ENGINE -->
+  <section class="slide" data-slide="4">
+    <div class="inner">
+      <div class="eyebrow reveal">The Outbound Engine</div>
+      <h2 class="reveal" style="--d:.1s">A closed loop — every outcome re-trains the targeting.</h2>
+      <div class="pipe reveal" style="--d:.26s">
+        <div class="stage acc-frost"><div class="s-no">01</div><h3>Signal</h3><p>Detect who is in-market, and when.</p><div class="arrow">→</div></div>
+        <div class="stage"><div class="s-no">02</div><h3>Source</h3><p>Build precise target lists per segment.</p><div class="arrow">→</div></div>
+        <div class="stage acc-frost"><div class="s-no">03</div><h3>Enrich</h3><p>Verify email + direct dial via waterfall.</p><span class="tool cl">CLEANLIST.AI</span><div class="arrow">→</div></div>
+        <div class="stage acc-frost"><div class="s-no">04</div><h3>Score</h3><p>Rank by ICP-fit; sequence the best first.</p><span class="tool cl">CLEANLIST.AI</span><div class="arrow">→</div></div>
+        <div class="stage acc-amber"><div class="s-no">05</div><h3>Engage</h3><p>Orchestrated multichannel cadence.</p><span class="tool sbl">SBL.SO</span><div class="arrow">→</div></div>
+        <div class="stage acc-amber"><div class="s-no">06</div><h3>Measure</h3><p>Funnel + Health Score → feed signals.</p><div class="arrow" style="font-size:15px">↺</div></div>
+      </div>
+      <div class="note reveal" style="--d:.5s">Outputs from <strong>Measure</strong> re-weight <strong>Signal</strong> &amp; <strong>Score</strong> — the engine gets smarter every week instead of starting cold every day.</div>
+    </div>
+  </section>
+
+  <!-- 6 SIGNALS -->
+  <section class="slide" data-slide="5">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 1 — Intent Signals</div>
+      <h2 class="reveal" style="--d:.1s">Stop guessing who's in-market.</h2>
+      <div class="grid two reveal" style="--d:.24s;margin-top:22px">
+        <div class="card hl">
+          <h3><span class="amber">Tier 1</span> — Hot / Now</h3>
+          <ul class="list" style="margin-top:12px">
+            <li>Early-season snow events &amp; above-average snowfall forecasts (NOAA / almanac) by region.</li>
+            <li>New commercial snow contract wins &amp; public RFPs / tenders.</li>
+            <li><strong>Host-machine purchases</strong> — a new skid steer or loader needs a blade.</li>
+            <li>Competitor warranty lapse / fleet displacement windows.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="frost">Tier 2</span> — Fit / Timing</h3>
+          <ul class="list frostmark" style="margin-top:12px">
+            <li>New SIMA / ASCA members &amp; CSP / SN-9001 certifications.</li>
+            <li>Hiring for snow operators &amp; site supervisors (scaling ops).</li>
+            <li>New commercial construction — fresh lots that will need clearing.</li>
+            <li>Salt-cost &amp; environmental pressure → <strong>Live Edge</strong> story; aging fleets &amp; auctions.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note reveal" style="--d:.42s">Signals decide <span class="amber">WHO</span> and <span class="amber">WHEN</span>. Everything downstream just executes against them — precisely.</div>
+    </div>
+  </section>
+
+  <!-- 7 SOURCING -->
+  <section class="slide" data-slide="6">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 2 — Sourcing</div>
+      <h2 class="reveal" style="--d:.1s">Where the target lists come from.</h2>
+      <div class="grid three reveal" style="--d:.24s;margin-top:22px">
+        <div class="card"><div class="num">// PEOPLE &amp; FIRMS</div><ul class="list" style="margin-top:10px"><li><strong>LinkedIn Sales Navigator</strong> — owners/GMs, fleet &amp; ops managers, procurement.</li><li><strong>SIMA Snow Contractor Directory</strong> &amp; ASCA member lists.</li></ul></div>
+        <div class="card"><div class="num">// EVENTS &amp; CHANNEL</div><ul class="list frostmark" style="margin-top:10px"><li>Snow &amp; Ice Symposium / Equip Expo attendee &amp; exhibitor lists.</li><li><strong>Dealer-gap map</strong> — territories with no Pro-Tech dealer yet.</li></ul></div>
+        <div class="card"><div class="num">// DATA &amp; REACTIVATION</div><ul class="list" style="margin-top:10px"><li>Commercial real-estate, construction &amp; job-posting databases.</li><li><strong>CRM reactivation</strong> — lapsed buyers, parts-only accounts, abandoned product-builder quotes.</li></ul></div>
+      </div>
+      <div class="note reveal" style="--d:.44s">These lists are raw and messy by design — names, companies, half-built records. The next layer makes them <span class="frost">callable</span>.</div>
+    </div>
+  </section>
+
+  <!-- 8 WATERFALL -->
+  <section class="slide" data-slide="7">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 3 — The Waterfall Method</div>
+      <h2 class="reveal" style="--d:.08s">One provider misses. A waterfall doesn't.</h2>
+      <p class="reveal" style="--d:.16s;margin:10px 0 6px;max-width:760px">Each contact cascades through <strong class="frost">15 data providers</strong> in sequence until it's verified — <strong>email + direct dial</strong>. This is the difference between a dialer reaching a dead number and a hunter reaching a decision-maker.</p>
+      <div class="wf-wrap reveal" style="--d:.26s;margin-top:14px">
+        <div>
+          <div class="providers" id="providers"></div>
+        </div>
+        <div class="wf-ring">
+          <div class="ring"><div style="text-align:center"><div class="rv"><span data-count="100" data-suffix="%">0%</span></div><div class="rl">find rate · vendor test</div></div></div>
+          <div class="outputs">
+            <div class="out">✓ Verified email</div>
+            <div class="out">✓ Direct dial</div>
+            <div class="out">✓ ICP-fit score</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid two reveal" style="--d:.4s;margin-top:16px">
+        <ul class="list frostmark">
+          <li>Inputs as little as a <strong>name + company</strong> — or LinkedIn via Chrome extension, or a CSV.</li>
+          <li><strong>Email validation</strong> flags deliverable vs. risky so reps segment outreach.</li>
+        </ul>
+        <ul class="list frostmark">
+          <li><strong>ICP-fit scoring</strong> ranks who to work first — prioritization, not guesswork.</li>
+          <li>Exports <strong>CRM-ready to HubSpot</strong> with auto-update as new leads land.</li>
+        </ul>
+      </div>
+      <div class="note reveal" style="--d:.5s">Payoff → reps stop dialing dead numbers. Every record is <span class="frost">verified, scored, and ready</span> before anyone picks up the phone.</div>
+    </div>
+  </section>
+
+  <!-- 9 ORCHESTRATION -->
+  <section class="slide" data-slide="8">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 4 — Orchestration</div>
+      <h2 class="reveal" style="--d:.08s">Multichannel — not multi-blast.</h2>
+      <div class="grid two reveal" style="--d:.2s;margin-top:18px;grid-template-columns:1.15fr .85fr">
+        <div class="cad">
+          <div class="step"><div class="pin"></div><div class="day">DAY 1</div><div class="act">LinkedIn connect + AI opener <span class="chmark li">SBL.SO</span></div><div class="det">Personalized to the trigger that surfaced them — not a template.</div></div>
+          <div class="step f"><div class="pin"></div><div class="day">DAY 2–3</div><div class="act">Email #1 — segment value <span class="chmark em">EMAIL</span></div><div class="det">Salt savings · uptime · liability · the productivity study.</div></div>
+          <div class="step"><div class="pin"></div><div class="day">DAY 4</div><div class="act">Smart follow-up nudge <span class="chmark li">SBL.SO</span></div><div class="det">Conditional &amp; auto-timed — no forgotten follow-ups.</div></div>
+          <div class="step f"><div class="pin"></div><div class="day">DAY 6</div><div class="act">Surgical call <span class="chmark ph">PHONE</span></div><div class="det">Direct dial from the waterfall — only to scored, engaged contacts.</div></div>
+          <div class="step"><div class="pin"></div><div class="day">DAY 8</div><div class="act">Share ROI one-pager / study <span class="chmark li">SBL.SO</span></div><div class="det">Auto-attached at the right moment in the conversation.</div></div>
+          <div class="step f"><div class="pin"></div><div class="day">DAY 11–14</div><div class="act">Peer case study → break-up → recycle <span class="chmark em">EMAIL</span></div><div class="det">Unworked accounts route to nurture, never deleted.</div></div>
+        </div>
+        <div class="card hl" style="align-self:start">
+          <h3 class="amber">The dialing fix</h3>
+          <p style="margin-top:10px;color:#cfe0ee">Phone calls become a <strong>scalpel, not a shotgun</strong> — reserved for contacts that are <strong>verified, in-market, and already warmed</strong> across LinkedIn and email.</p>
+          <div style="height:1px;background:var(--line);margin:14px 0"></div>
+          <div class="num">// SBL.SO POWERS</div>
+          <ul class="list" style="margin-top:10px">
+            <li>Full AI conversations, not bulk sends.</li>
+            <li>Response simulation to tune messaging.</li>
+            <li>Sales Nav lead extraction in plain language.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 ROUTING -->
+  <section class="slide" data-slide="9">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 5 — Routing &amp; Data Integrity</div>
+      <h2 class="reveal" style="--d:.1s">One source of truth. Zero stale records.</h2>
+      <div class="grid three reveal" style="--d:.24s;margin-top:24px">
+        <div class="card"><h3>Always fresh</h3><p style="margin-top:10px">Cleanlist <strong>auto-syncs</strong> to the CRM and re-enriches; dedupe runs on every new lead so no two reps work the same record.</p></div>
+        <div class="card"><h3>Right hands</h3><p style="margin-top:10px">Routing rules split the work: <strong class="frost">dealer-territory leads → channel</strong>; <strong class="amber">large / direct → inside sales + sales engineering</strong> for quotes.</p></div>
+        <div class="card"><h3>Speed wins</h3><p style="margin-top:10px">Speed-to-lead <strong>SLAs</strong> on every inbound and triggered account — minutes, not days, while intent is hot.</p></div>
+      </div>
+      <div class="note reveal" style="--d:.44s">Clean data is the quiet multiplier — it's what lets every other layer actually compound instead of leaking.</div>
+    </div>
+  </section>
+
+  <!-- 11 MEASURE -->
+  <section class="slide" data-slide="10">
+    <div class="inner">
+      <div class="eyebrow reveal">Layer 6 — The RevOps Control Tower</div>
+      <h2 class="reveal" style="--d:.1s">What gets measured per segment gets optimized.</h2>
+      <div class="grid two reveal" style="--d:.24s;margin-top:20px;grid-template-columns:1.1fr .9fr">
+        <div>
+          <div class="num" style="margin-bottom:8px">// CONVERSION AT EVERY STAGE</div>
+          <div class="funnel" id="funnel"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card hl"><h3 class="amber">Pipeline Health Score</h3><p style="margin-top:8px">Monitors stage velocity &amp; deal risk — the same build that took forecast accuracy from <strong>62% → 88%</strong> in a prior org.</p></div>
+          <div class="card"><h3 class="frost">The learning loop</h3><p style="margin-top:8px">Win/loss + reply data <strong>re-weight ICP scoring and signal priority</strong>. Targeting sharpens automatically.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 BEFORE/AFTER -->
+  <section class="slide" data-slide="11">
+    <div class="inner">
+      <div class="eyebrow reveal">The Shift</div>
+      <h2 class="reveal" style="--d:.1s">From dialers to a system.</h2>
+      <div class="cmp reveal" style="--d:.24s;margin-top:22px">
+        <div class="hd">Dimension</div><div class="hd" style="color:var(--red)">Spray &amp; Pray</div><div class="hd" style="color:var(--green)">Intent-Driven</div>
+        <div class="lbl">Targeting</div><div class="bad">Random purchased list</div><div class="good">Signal-triggered ICP</div>
+        <div class="lbl">Data</div><div class="bad">Unverified, stale</div><div class="good">Waterfall-verified + scored</div>
+        <div class="lbl">Channel</div><div class="bad">Cold calls only</div><div class="good">Orchestrated multichannel</div>
+        <div class="lbl">The phone</div><div class="bad">Shotgun</div><div class="good">Scalpel — warmed only</div>
+        <div class="lbl">Reps</div><div class="bad">Volume &amp; burnout</div><div class="good">Quality &amp; hunting</div>
+        <div class="lbl">Learning</div><div class="bad">None</div><div class="good">Closed feedback loop</div>
+        <div class="lbl">Forecast</div><div class="bad">Gut feel</div><div class="good">Pipeline Health Score</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 TEAM -->
+  <section class="slide" data-slide="12">
+    <div class="inner">
+      <div class="eyebrow reveal">Shifting the Team — Dialers → Hunters</div>
+      <h2 class="reveal" style="--d:.1s">Smaller verified lists. Warmer openers. More wins.</h2>
+      <div class="grid two reveal" style="--d:.24s;margin-top:22px">
+        <div class="card">
+          <div class="num">// STRUCTURE</div>
+          <ul class="list" style="margin-top:11px">
+            <li><strong>Segment-aligned SDR pods</strong>: Contractor · Dealer-recruitment · Enterprise/Facility.</li>
+            <li>Backed by a <strong>RevOps engine owner</strong> (me), an ops analyst, and sales engineering for product-builder quotes.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="num">// ENABLEMENT</div>
+          <ul class="list frostmark" style="margin-top:11px">
+            <li>Trigger-based <strong>playbooks &amp; messaging</strong>, call guides, and a clear "what good looks like."</li>
+            <li>Onboarding certification so a new rep ramps on a proven motion, not trial-and-error.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="num">// COMP</div>
+          <ul class="list" style="margin-top:11px">
+            <li>Reward <strong>qualified meetings + sourced pipeline + closed-won</strong> with quality gates — <span class="red">not raw dials.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="num">// RHYTHM</div>
+          <ul class="list frostmark" style="margin-top:11px">
+            <li>Weekly <strong>pipeline review</strong> (Health Score), signal review, and win/loss → refine the ICP. The team improves together.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 ROADMAP -->
+  <section class="slide" data-slide="13">
+    <div class="inner">
+      <div class="eyebrow reveal">Rollout — 30 / 60 / 90</div>
+      <h2 class="reveal" style="--d:.1s">Quick wins by day 30. Repeatable pipeline by day 90.</h2>
+      <div class="grid three reveal" style="--d:.24s;margin-top:22px">
+        <div class="card acc-frost" style="border-color:rgba(70,199,236,.3)">
+          <div class="tag frost">Days 0–30 · Foundation</div>
+          <ul class="list frostmark" style="margin-top:14px">
+            <li>Lock ICP &amp; scorecards for the top 2 segments.</li>
+            <li>Stand up <strong>Cleanlist + SBL</strong>; integrate the CRM.</li>
+            <li>Define signal feeds &amp; cadences; baseline today's metrics.</li>
+          </ul>
+        </div>
+        <div class="card hl">
+          <div class="tag amber">Days 31–60 · Pilot</div>
+          <ul class="list" style="margin-top:14px">
+            <li>Run <strong>one pod</strong> on the Contractor segment, full waterfall → cadence.</li>
+            <li>Tune messaging with SBL <strong>response simulation</strong>.</li>
+            <li>First qualified meetings; control-tower dashboard live.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="tag">Days 61–90 · Scale</div>
+          <ul class="list" style="margin-top:14px">
+            <li>Add <strong>Dealer-recruitment + Enterprise</strong> pods.</li>
+            <li>Activate Tier-1 signal automation; realign comp.</li>
+            <li>Weekly Health-Score reviews; document the playbook.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 ROI -->
+  <section class="slide" data-slide="14">
+    <div class="inner">
+      <div class="eyebrow reveal">The Business Case</div>
+      <h2 class="reveal" style="--d:.08s">Fewer, better touches. Bigger output.</h2>
+      <div class="kpis reveal" style="--d:.2s;margin-top:18px">
+        <div class="kpi"><div class="v"><span data-count="100" data-suffix="">0</span><span class="u">%</span></div><div class="k">Contact find-rate via waterfall <span style="color:var(--faint)">(vendor test)</span></div></div>
+        <div class="kpi"><div class="v"><span class="u" style="color:var(--amber)">~</span><span data-count="3" data-suffix="">0</span><span class="u">×</span></div><div class="k">Connect rate — direct dials beat switchboards</div></div>
+        <div class="kpi"><div class="v"><span class="u" style="color:var(--amber)">~</span><span data-count="2.5" data-decimals="1">0</span><span class="u">×</span></div><div class="k">Meetings booked per SDR per month</div></div>
+        <div class="kpi frost"><div class="v">−<span data-count="50">0</span><span class="u">%</span></div><div class="k">Cost per qualified meeting</div></div>
+        <div class="kpi frost"><div class="v">−<span data-count="80">0</span><span class="u">%</span></div><div class="k">Speed-to-lead on hot accounts</div></div>
+        <div class="kpi"><div class="v"><span data-count="3" data-prefix="" data-suffix="">0</span><span class="u">×</span></div><div class="k">Pipeline coverage vs. plan</div></div>
+      </div>
+      <div class="num reveal" style="--d:.4s;margin-top:18px">// I'VE BUILT THIS BEFORE — REAL RESULTS</div>
+      <div class="proof reveal" style="--d:.46s">
+        <div class="pf"><div class="pv">62% → 88%</div><div class="pk">Forecast accuracy (Pipeline Health Score)</div></div>
+        <div class="pf"><div class="pv">$22M</div><div class="pk">Saved via BDR lead-warming program</div></div>
+        <div class="pf"><div class="pv">4.5d → 45m</div><div class="pk">Quote time + $2.1M margin (CPQ)</div></div>
+        <div class="pf"><div class="pv">28% → 12%</div><div class="pk">Churn cut; CSAT 6.2 → 8.4 (territory redesign)</div></div>
+      </div>
+      <div class="note reveal" style="--d:.54s">Forward figures are <span class="amber">targets to validate in the 60-day pilot</span> — calibrated to Pro-Tech's real baseline once I'm in the CRM.</div>
+    </div>
+  </section>
+
+  <!-- 16 CLOSE -->
+  <section class="slide" data-slide="15">
+    <div class="inner">
+      <div class="eyebrow reveal">Why Me · Week One</div>
+      <h2 class="reveal" style="--d:.1s">I build engines — and I've carried a number.</h2>
+      <div class="grid two reveal" style="--d:.24s;margin-top:22px">
+        <div class="card hl">
+          <div class="num">// THE OPERATOR + FOUNDER EDGE</div>
+          <p style="margin-top:11px;color:#cfe0ee"><strong>Fortune-500 RevOps</strong> (Amazon SPS, ~$350M portfolio) <strong>+ DTC founder</strong> who built and exited an online-grocery business with 20,000+ delivery partners. I've designed the system <em>and</em> lived the hustle of cold outbound.</p>
+        </div>
+        <div class="card">
+          <div class="num">// WEEK ONE</div>
+          <ul class="list" style="margin-top:11px">
+            <li>Ride-along with reps and a dealer or two.</li>
+            <li>Audit the CRM &amp; current lists for leakage.</li>
+            <li>Draft the first ICP scorecard; pick the pilot segment.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="thesis reveal" style="--d:.42s">
+        <p class="lead">Give me <span class="amber">90 days and one pod</span> — I'll turn cold dialing into a measurable, compounding pipeline machine for Pro-Tech.</p>
+      </div>
+      <div class="cover-foot reveal" style="--d:.54s">
+        <span class="who">Saranya Roy</span><span>Thank you — let's build it.</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="hud count"><b id="cur">01</b> / <span id="tot">16</span></div>
+<div class="dots" id="dots"></div>
+<div class="nav">
+  <button id="prev" title="Previous">‹</button>
+  <button id="next" title="Next">›</button>
+</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const total=slides.length;
+  let cur=0;
+  const prog=document.getElementById('prog');
+  const curEl=document.getElementById('cur');
+  document.getElementById('tot').textContent=String(total).padStart(2,'0');
+  const dotsWrap=document.getElementById('dots');
+  slides.forEach((_,i)=>{const d=document.createElement('i');if(i===0)d.className='on';d.addEventListener('click',()=>go(i));dotsWrap.appendChild(d);});
+  const dots=[...dotsWrap.children];
+
+  // build waterfall providers
+  const provNames=['Apollo','ZoomInfo','Lusha','Hunter','Clearbit','Cognism','Seamless','RocketReach','Kaspr','Snov','LeadMagic','Datagma','Prospeo','Findymail','Wiza'];
+  const pw=document.getElementById('providers');
+  if(pw){provNames.forEach((n,i)=>{const r=document.createElement('div');r.className='prov lit';r.style.animationDelay=(i*0.42)+'s';
+    r.innerHTML='<span class="dot"></span>'+n+'<span class="ck">✓</span>';pw.appendChild(r);});}
+
+  // build funnel
+  const fdata=[['Signals matched',100],['Enriched',92],['Engaged',61],['Replied',24],['Meeting set',11],['Qualified oppty',6],['Quote / build',4],['Won',2]];
+  const fw=document.getElementById('funnel');
+  if(fw){fdata.forEach((d,i)=>{const b=document.createElement('div');b.className='fbar';b.dataset.w=d[1];b.style.width='12%';
+    b.innerHTML='<span>'+d[0]+'</span><span class="pct">'+d[1]+'%</span>';fw.appendChild(b);});}
+
+  function animateFunnel(active){
+    if(!fw)return;[...fw.children].forEach((b,i)=>{
+      if(active){setTimeout(()=>{b.style.width=Math.max(18,b.dataset.w)+'%';},120+i*90);}
+      else{b.style.width='12%';}
+    });
+  }
+
+  function countUp(el){
+    const target=parseFloat(el.dataset.count);
+    const dec=parseInt(el.dataset.decimals||'0');
+    const suf=el.dataset.suffix||'';const pre=el.dataset.prefix||'';
+    const dur=1100;const t0=performance.now();
+    function tick(t){let p=Math.min(1,(t-t0)/dur);p=1-Math.pow(1-p,3);
+      const v=(target*p).toFixed(dec);el.textContent=pre+v+suf;
+      if(p<1)requestAnimationFrame(tick);else el.textContent=pre+target.toFixed(dec)+suf;}
+    requestAnimationFrame(tick);
+  }
+
+  function go(n){
+    n=Math.max(0,Math.min(total-1,n));
+    slides[cur].classList.remove('active');
+    if(cur===10)animateFunnel(false);
+    cur=n;
+    const s=slides[cur];
+    s.classList.add('active');
+    s.querySelector('.inner').scrollTop=0;
+    prog.style.width=((cur+1)/total*100)+'%';
+    curEl.textContent=String(cur+1).padStart(2,'0');
+    dots.forEach((d,i)=>d.classList.toggle('on',i===cur));
+    // counters
+    s.querySelectorAll('[data-count]').forEach(el=>{el.textContent=(el.dataset.prefix||'')+'0'+(el.dataset.suffix||'');setTimeout(()=>countUp(el),260);});
+    if(cur===10)animateFunnel(true);
+  }
+
+  document.getElementById('next').addEventListener('click',()=>go(cur+1));
+  document.getElementById('prev').addEventListener('click',()=>go(cur-1));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){go(0);}else if(e.key==='End'){go(total-1);}
+    else if(e.key.toLowerCase()==='f'){toggleFs();}
+  });
+  // swipe
+  let tx=0;
+  document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+  document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));},{passive:true});
+
+  function toggleFs(){const el=document.documentElement;try{if(!document.fullscreenElement){el.requestFullscreen&&el.requestFullscreen();}else{document.exitFullscreen&&document.exitFullscreen();}}catch(_){}}
+  document.getElementById('fs').addEventListener('click',toggleFs);
+
+  // snow on cover
+  const snow=document.getElementById('snow');
+  if(snow){for(let i=0;i<28;i++){const s=document.createElement('i');const sz=Math.random()*4+1.5;
+    s.style.left=Math.random()*100+'%';s.style.width=s.style.height=sz+'px';
+    s.style.animationDuration=(Math.random()*8+7)+'s';s.style.animationDelay=(-Math.random()*12)+'s';
+    s.style.opacity=Math.random()*.4+.15;snow.appendChild(s);}}
+
+  // focus deck so keys work; init
+  document.getElementById('deck').focus();
+  go(0);
+})();
+</script>
+</body>
+</html>
